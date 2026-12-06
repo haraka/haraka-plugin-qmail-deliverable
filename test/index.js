@@ -855,7 +855,9 @@ describe('hook_get_mx', function () {
     const hmail = new fixtures.transaction.createTransaction(null, smtp_ini)
     hmail.todo = { notes: hmail.notes }
     hmail.todo.notes.set('queue.wants', 'lmtp')
-    hmail.todo.notes.set('queue.next_hop', '10.0.0.5:24')
+    hmail.todo.notes.set('queue.next_hop', 'lmtp://user:secret@[10.0.0.5]:24')
+    const logged = []
+    this.plugin.logerror = (msg) => logged.push(msg)
 
     const [code, mx] = await new Promise((resolve) =>
       this.plugin.hook_get_mx((...a) => resolve(a), hmail, 'example.com'),
@@ -863,6 +865,7 @@ describe('hook_get_mx', function () {
     assert.equal(code, OK)
     assert.equal(mx.port, 24)
     assert.equal(mx.exchange, '127.0.0.1')
+    assert.deepEqual(logged, ['invalid next_hop URL: lmtp://***@[10.0.0.5]:24'])
   })
 
   it('MX steered by queue.next_hop', async function () {

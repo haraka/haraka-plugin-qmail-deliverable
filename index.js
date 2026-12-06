@@ -365,7 +365,7 @@ export function hook_get_mx(next, hmail, domain) {
   try {
     dest = nh ? new URL(nh) : undefined
   } catch {
-    this.logerror(`invalid next_hop URL: ${nh}`)
+    this.logerror(`invalid next_hop URL: ${String(nh).replace(/^([^@/]*\/\/)?[^@]*@/, '$1***@')}`)
   }
   if (dest) {
     if (dest.hostname) mx.exchange = dest.hostname
