@@ -1,10 +1,8 @@
-'use strict'
+import assert from 'node:assert/strict'
+import { beforeEach, afterEach, describe, it } from 'node:test'
 
-const assert = require('node:assert')
-const { beforeEach, afterEach, describe, it } = require('node:test')
-
-const { Address } = require('@haraka/email-address')
-const { makeConnection, makePlugin } = require('haraka-test-fixtures')
+import { Address } from '@haraka/email-address'
+import { makeConnection, makePlugin } from '@haraka/test-fixtures'
 
 function _set_up() {
   this.plugin = makePlugin('qmail-deliverable', { register: false })

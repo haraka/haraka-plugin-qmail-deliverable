@@ -1,8 +1,9 @@
-const assert = require('node:assert')
-const { afterEach, beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert/strict'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 
-const { Address } = require('@haraka/email-address')
-const fixtures = require('haraka-test-fixtures')
+import { Address } from '@haraka/email-address'
+import * as fixtures from '@haraka/test-fixtures'
+
 const { makeConnection, makePlugin } = fixtures
 
 const smtp_ini = { main: {}, headers: {} }
@@ -51,7 +52,7 @@ describe('register', function () {
 
   it('registers the mail hook', function () {
     this.plugin.register()
-    assert.equal(this.plugin.hooks.mail, 'check_mail_from')
+    assert.deepEqual(this.plugin.hooks.mail, ['check_mail_from'])
   })
 })
 
@@ -138,59 +139,39 @@ describe('do_qmd_response', function () {
     this.plugin.cfg = {
       main: { host: '1.2.3.4' },
     }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('queue=undefined, alias', async function () {
     this.plugin.cfg = {
       main: { host: '1.2.3.4' },
     }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail alias'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail alias'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('example.com: queue=undefined, dir', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.4' }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('example.com: queue=undefined, forward', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.4' }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail forward'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail forward'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), undefined)
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('example.com: queue=smtp_forward', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.4', queue: 'smtp_forward' }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('example.com: next_hop=lmtp sets LMTP', async function () {
@@ -199,13 +180,9 @@ describe('do_qmd_response', function () {
       host: '1.2.3.4',
       next_hop: 'lmtp://5.6.7.8',
     }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://5.6.7.8')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://5.6.7.8')
   })
 
   it('example.com: next_hop=lmtp + alias = smtp_forward', async function () {
@@ -214,48 +191,32 @@ describe('do_qmd_response', function () {
       host: '1.2.3.4',
       next_hop: 'lmtp://5.6.7.8',
     }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail alias'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://5.6.7.8')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail alias'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://5.6.7.8')
   })
 
   it('example.com: queue=smtp_forward sets queue.wants & queue.next_hop', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.4', queue: 'smtp_forward' }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'smtp_forward')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
   })
 
   it('example.com: queue=lmtp sets queue.wants & queue.next_hop', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.5', queue: 'lmtp' }
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://1.2.3.5')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://1.2.3.5')
   })
 
   it('example.com: split txn, 1st recipient', async function () {
     this.plugin.cfg['example.com'] = { host: '1.2.3.5', queue: 'lmtp' }
     this.connection.transaction.rcpt_to.push(new Address('matt@other-domain.com'))
 
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://1.2.3.5')
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'lmtp')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), 'lmtp://1.2.3.5')
   })
 
   it('example.com: split txn, different next_hop', async function () {
@@ -263,33 +224,21 @@ describe('do_qmd_response', function () {
     this.connection.transaction.rcpt_to.push(rcpt, new Address('matt@other-domain.com'))
     this.connection.transaction.notes.set('queue.next_hop', 'smtp://2.3.4.5')
 
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, () => {
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'outbound')
-        assert.equal(this.connection.transaction.notes.get('queue.next_hop'), undefined)
-        resolve()
-      })
-    })
+    this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'outbound')
+    assert.equal(this.connection.transaction.notes.get('queue.next_hop'), undefined)
   })
 
-  it('returns next() when qmd response code is undefined and not relaying', async function () {
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([undefined, 'unknown'], this.connection, rcpt, (code, msg) => {
-        assert.equal(code, undefined)
-        assert.equal(msg, undefined)
-        resolve()
-      })
-    })
+  it('returns no result when qmd response code is undefined and not relaying', async function () {
+    const [code, msg] = this.plugin.do_qmd_response([undefined, 'unknown'], this.connection, rcpt)
+    assert.equal(code, undefined)
+    assert.equal(msg, undefined)
   })
 
   it('returns CONT when qmd response is non-OK and not relaying', async function () {
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([DENY, 'not local'], this.connection, rcpt, (code, msg) => {
-        assert.equal(code, CONT)
-        assert.equal(msg, 'not local')
-        resolve()
-      })
-    })
+    const [code, msg] = this.plugin.do_qmd_response([DENY, 'not local'], this.connection, rcpt)
+    assert.equal(code, CONT)
+    assert.equal(msg, 'not local')
   })
 
   it('returns DENYSOFT on split defer policy', async function () {
@@ -301,13 +250,9 @@ describe('do_qmd_response', function () {
     this.connection.transaction.rcpt_to.push(rcpt, new Address('matt@other-domain.com'))
     this.connection.transaction.notes.set('queue.next_hop', 'smtp://2.3.4.5')
 
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, (code, msg) => {
-        assert.equal(code, DENYSOFT)
-        assert.equal(msg, 'Split transaction, retry soon')
-        resolve()
-      })
-    })
+    const [code, msg] = this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(code, DENYSOFT)
+    assert.equal(msg, 'Split transaction, retry soon')
   })
 
   it('a domain without split follows split=defer in [main]', async function () {
@@ -316,13 +261,9 @@ describe('do_qmd_response', function () {
     this.connection.transaction.rcpt_to.push(rcpt, new Address('matt@other-domain.com'))
     this.connection.transaction.notes.set('queue.next_hop', 'smtp://2.3.4.5')
 
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, (code, msg) => {
-        assert.equal(code, DENYSOFT)
-        assert.equal(msg, 'Split transaction, retry soon')
-        resolve()
-      })
-    })
+    const [code, msg] = this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(code, DENYSOFT)
+    assert.equal(msg, 'Split transaction, retry soon')
   })
 
   it('a domain split overrides split=defer in [main]', async function () {
@@ -331,13 +272,9 @@ describe('do_qmd_response', function () {
     this.connection.transaction.rcpt_to.push(rcpt, new Address('matt@other-domain.com'))
     this.connection.transaction.notes.set('queue.next_hop', 'smtp://2.3.4.5')
 
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, (code) => {
-        assert.equal(code, OK)
-        assert.equal(this.connection.transaction.notes.get('queue.wants'), 'outbound')
-        resolve()
-      })
-    })
+    const [code] = this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(code, OK)
+    assert.equal(this.connection.transaction.notes.get('queue.wants'), 'outbound')
   })
 })
 
@@ -351,6 +288,68 @@ describe('get_qmd_response', function () {
   afterEach(function () {
     this.plugin.fetch = this.plugin.originalFetch
   })
+
+  const respond = (status, body, extra = {}) => ({
+    ok: status === 200,
+    status,
+    headers: new Headers(),
+    text: async () => body,
+    ...extra,
+  })
+
+  for (const body of ['', '  ', 'abc', '-1', '1.5']) {
+    it(`returns undefined for the body ${JSON.stringify(body)}`, async function () {
+      this.plugin.fetch = async () => respond(200, body)
+      assert.equal(
+        await this.plugin.get_qmd_response(this.connection, new Address('<u@example.com>')),
+        undefined,
+      )
+    })
+  }
+
+  it('returns undefined for an address without a domain', async function () {
+    this.plugin.fetch = async () => assert.fail('no lookup expected')
+    assert.equal(
+      await this.plugin.get_qmd_response(this.connection, new Address('<postmaster>')),
+      undefined,
+    )
+  })
+
+  it('cancels the body of an error response', async function () {
+    let cancelled = false
+    this.plugin.fetch = async () =>
+      respond(500, '', {
+        body: {
+          cancel: async () => {
+            cancelled = true
+          },
+        },
+      })
+    assert.equal(
+      await this.plugin.get_qmd_response(this.connection, new Address('<u@example.com>')),
+      undefined,
+    )
+    assert.equal(cancelled, true)
+  })
+
+  for (const timeout of [0, -5]) {
+    it(`uses the default timeout for timeout=${timeout}`, async function () {
+      this.plugin.cfg.main.timeout = timeout
+      const original = AbortSignal.timeout
+      let ms
+      AbortSignal.timeout = (n) => {
+        ms = n
+        return original(n)
+      }
+      try {
+        this.plugin.fetch = async () => respond(200, '241')
+        await this.plugin.get_qmd_response(this.connection, new Address('<u@example.com>'))
+      } finally {
+        AbortSignal.timeout = original
+      }
+      assert.equal(ms, 27000)
+    })
+  }
 
   it('resolves a decoded response', async function () {
     this.plugin.fetch = async (resource, options) => {
@@ -464,6 +463,19 @@ describe('get_qmd_response', function () {
 
 describe('check_mail_from', function () {
   beforeEach(_set_up_cfg)
+
+  it('skips a sender without a domain', async function () {
+    this.plugin.get_qmd_response = async () => assert.fail('no lookup expected')
+    const args = await new Promise((resolve) =>
+      this.plugin.check_mail_from((...a) => resolve(a), this.connection, [
+        new Address('<postmaster>'),
+      ]),
+    )
+    assert.deepEqual(args, [])
+    assert.deepEqual(this.connection.transaction.results.get(this.plugin).skip, [
+      'mail_from.no_domain',
+    ])
+  })
 
   it('skips when check_mail_from is disabled', async function () {
     this.plugin.cfg.main.check_mail_from = false
@@ -599,15 +611,17 @@ describe('hook_rcpt', function () {
     this.plugin.get_qmd_response = async () => [OK, 'normal delivery']
 
     let called = false
-    this.plugin.do_qmd_response = (qmd_res, connection, addr, next) => {
+    this.plugin.do_qmd_response = (qmd_res, connection, addr) => {
       called = true
       assert.deepEqual(qmd_res, [OK, 'normal delivery'])
       assert.equal(addr.address, rcpt.address)
-      next()
+      return [OK]
     }
 
-    await this.plugin.hook_rcpt(() => {}, this.connection, [rcpt])
+    let args
+    await this.plugin.hook_rcpt((...a) => (args = a), this.connection, [rcpt])
     assert.equal(called, true)
+    assert.deepEqual(args, [OK])
   })
 
   it('returns DENYSOFT when not relaying and qmd lookup fails', async function () {
@@ -629,6 +643,25 @@ describe('hook_rcpt', function () {
 
     assert.equal(nextCode, DENYSOFT)
     assert.equal(nextMsg, 'error validating email address')
+  })
+
+  it('records qmd_unavailable when qmd gives no answer', async function () {
+    this.connection.relaying = false
+    this.plugin.get_qmd_response = async () => undefined
+
+    let nextCode
+    await this.plugin.hook_rcpt(
+      (code) => {
+        nextCode = code
+      },
+      this.connection,
+      [new Address('<user@example.com>')],
+    )
+
+    assert.equal(nextCode, DENYSOFT)
+    assert.deepEqual(this.connection.transaction.results.get(this.plugin).err, [
+      'rcpt.qmd_unavailable',
+    ])
   })
 
   it('permits relaying when qmd lookup fails', async function () {
@@ -818,6 +851,23 @@ describe('hook_get_mx', function () {
     })
   })
 
+  it('falls back to the default MX for an invalid next_hop', async function () {
+    const hmail = new fixtures.transaction.createTransaction(null, smtp_ini)
+    hmail.todo = { notes: hmail.notes }
+    hmail.todo.notes.set('queue.wants', 'lmtp')
+    hmail.todo.notes.set('queue.next_hop', 'lmtp://user:secret@[10.0.0.5]:24')
+    const logged = []
+    this.plugin.logerror = (msg) => logged.push(msg)
+
+    const [code, mx] = await new Promise((resolve) =>
+      this.plugin.hook_get_mx((...a) => resolve(a), hmail, 'example.com'),
+    )
+    assert.equal(code, OK)
+    assert.equal(mx.port, 24)
+    assert.equal(mx.exchange, '127.0.0.1')
+    assert.deepEqual(logged, ['invalid next_hop URL: lmtp://***@[10.0.0.5]:24'])
+  })
+
   it('MX steered by queue.next_hop', async function () {
     const hmail = new fixtures.transaction.createTransaction(null, smtp_ini)
     hmail.todo = { notes: hmail.notes }
@@ -857,7 +907,7 @@ describe('hook_get_mx', function () {
             auth_type: 'plain',
             auth_user: 'user',
             exchange: '127.1.1.1',
-            port: '23',
+            port: 23,
             priority: 0,
             using_lmtp: true,
           })
@@ -954,14 +1004,10 @@ describe('do_qmd_response (no transaction)', function () {
   beforeEach(_set_up_cfg_no_txn)
   const rcpt = new Address('<user@example.com>')
 
-  it('calls next() without crashing when transaction is absent', async function () {
-    await new Promise((resolve) => {
-      this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt, (code, msg) => {
-        assert.equal(code, undefined)
-        assert.equal(msg, undefined)
-        resolve()
-      })
-    })
+  it('returns no result when the transaction is absent', async function () {
+    const [code, msg] = this.plugin.do_qmd_response([OK, 'vpopmail dir'], this.connection, rcpt)
+    assert.equal(code, undefined)
+    assert.equal(msg, undefined)
   })
 })
 

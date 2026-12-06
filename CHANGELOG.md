@@ -4,6 +4,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.0.0] - 2026-12-06
+
+- change: convert to ESM, require Node 24+
+- change: exports map; no deep imports
+- change: do_qmd_response() returns next()'s args
+- feat: .d.ts generated from JSDoc
+- fix: call next() once per hook
+- fix: skip a MAIL FROM without a domain
+- fix: a non-numeric qmd answer is an error
+- fix: timeout=0 uses the default
+- fix: release an error response's socket
+- fix(get_mx): next_hop port is a number
+- fix(get_mx): bad next_hop URL uses the default
+
 ### [1.4.1] - 2026-11-23
 
 - fix: a domain section without `split` inherits `split` from [main]
@@ -150,3 +164,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.3.5]: https://github.com/haraka/haraka-plugin-qmail-deliverable/releases/tag/v1.3.5
 [1.4.0]: https://github.com/haraka/haraka-plugin-qmail-deliverable/releases/tag/v1.4.0
 [1.4.1]: https://github.com/haraka/haraka-plugin-qmail-deliverable/releases/tag/v1.4.1
+[2.0.0]: https://github.com/haraka/haraka-plugin-qmail-deliverable/releases/tag/v2.0.0
