@@ -350,8 +350,13 @@ export function hook_queue(next, connection) {
   }
 }
 
-export function hook_get_mx(next, hmail, domain) {
-  if (hmail.todo.notes.get('queue.wants') !== 'lmtp') return next()
+/**
+ * @param {any} hmail
+ * @param {string} domain
+ * @returns {object | undefined} the LMTP MX for mail this plugin queued with queue.wants=lmtp
+ */
+export function lmtp_mx(hmail, domain) {
+  if (hmail.todo.notes.get('queue.wants') !== 'lmtp') return
 
   const mx = {
     using_lmtp: true,
@@ -377,7 +382,32 @@ export function hook_get_mx(next, hmail, domain) {
     }
   }
 
-  this.logdebug(mx)
+  this.logdebug(`lmtp ${mx.exchange}:${mx.port}`)
+  return mx
+}
+
+/**
+ * On a Haraka with the outbound route hook, asked on every delivery attempt before get_mx.
+ * @param {(code?: number, changes?: object) => void} next
+ * @param {any} hmail
+ * @param {{ domain: string }} route
+ */
+export function hook_route(next, hmail, route) {
+  const mx = this.lmtp_mx(hmail, route.domain)
+  if (!mx) return next()
+  next(OK, { relay: mx })
+}
+
+/**
+ * For a Haraka without the route hook.
+ * @param {(code?: number, mx?: object) => void} next
+ * @param {any} hmail
+ * @param {string} domain
+ */
+export function hook_get_mx(next, hmail, domain) {
+  if (hmail.route) return next() // hook_route already answered
+  const mx = this.lmtp_mx(hmail, domain)
+  if (!mx) return next()
   next(OK, mx)
 }
 

@@ -920,6 +920,66 @@ describe('hook_get_mx', function () {
   })
 })
 
+describe('hook_route', function () {
+  beforeEach(_set_up_cfg)
+
+  const make_hmail = (notes = {}) => {
+    const hmail = new fixtures.transaction.createTransaction(null, smtp_ini)
+    hmail.todo = { notes: hmail.notes }
+    for (const [key, value] of Object.entries(notes)) hmail.todo.notes.set(key, value)
+    return hmail
+  }
+
+  it('leaves mail without queue.wants=lmtp to get_mx', async function () {
+    const rc = await new Promise((resolve) =>
+      this.plugin.hook_route(resolve, make_hmail(), { domain: 'example.com' }),
+    )
+    assert.equal(rc, undefined)
+  })
+
+  it('relays queue.wants=lmtp mail to its next_hop', async function () {
+    const hmail = make_hmail({
+      'queue.wants': 'lmtp',
+      'queue.next_hop': 'lmtp://user:pass@127.1.1.1:23',
+    })
+    const [code, changes] = await new Promise((resolve) =>
+      this.plugin.hook_route((...a) => resolve(a), hmail, { domain: 'example.com' }),
+    )
+    assert.equal(code, OK)
+    assert.deepEqual(changes.relay, {
+      auth_pass: 'pass',
+      auth_type: 'plain',
+      auth_user: 'user',
+      exchange: '127.1.1.1',
+      port: 23,
+      priority: 0,
+      using_lmtp: true,
+    })
+  })
+
+  it('logs no credentials', async function () {
+    const hmail = make_hmail({
+      'queue.wants': 'lmtp',
+      'queue.next_hop': 'lmtp://user:s3cret@127.1.1.1:23',
+    })
+    const logged = []
+    this.plugin.logdebug = (msg) => logged.push(msg)
+    await new Promise((resolve) =>
+      this.plugin.hook_route(resolve, hmail, { domain: 'example.com' }),
+    )
+    assert.ok(!JSON.stringify(logged).includes('s3cret'))
+  })
+
+  it('get_mx leaves the domain to hook_route when core has the hook', async function () {
+    const hmail = make_hmail({ 'queue.wants': 'lmtp' })
+    hmail.route = { domain: 'example.com' }
+    const rc = await new Promise((resolve) =>
+      this.plugin.hook_get_mx(resolve, hmail, 'example.com'),
+    )
+    assert.equal(rc, undefined)
+  })
+})
+
 describe('hook_queue (no transaction)', function () {
   beforeEach(function () {
     _set_up_no_txn.call(this)
